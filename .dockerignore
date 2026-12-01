@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+caltrack.db*
+*.log
+fly.toml
+Dockerfile
+.dockerignore
+.github

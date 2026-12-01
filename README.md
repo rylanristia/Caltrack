@@ -16,11 +16,19 @@ Butuh Node.js ≥ 22.13. Database `caltrack.db` otomatis dibuat di root project 
 
 Akun pertama yang mendaftar otomatis jadi **admin** (halaman `/admin`).
 
-## Deploy ke Render
+## Deploy ke Fly.io
 
-Pakai `render.yaml` (New → Blueprint). Butuh instance berbayar karena SQLite perlu
-**Persistent Disk** (di-mount ke `/var/data`, env `DB_PATH=/var/data/caltrack.db`).
-Di plan Free, disk tidak tersedia dan database akan hilang setiap deploy/restart.
+Pakai `Dockerfile` + `fly.toml`. Database SQLite disimpan di **Fly Volume** `/data`
+(env `DB_PATH=/data/caltrack.db`), jadi aman saat deploy/restart. Jalankan 1 mesin saja.
+
+```bash
+fly launch --no-deploy --copy-config        # buat app (ganti nama kalau "caltrack" sudah dipakai)
+fly volumes create caltrack_data --region sin --size 1
+fly deploy --ha=false
+```
+
+Deploy otomatis lewat GitHub: setiap push ke `main` menjalankan `.github/workflows/fly-deploy.yml`
+(butuh secret repo `FLY_API_TOKEN` dari `fly tokens create deploy`).
 
 ## Struktur
 

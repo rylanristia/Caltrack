@@ -1,0 +1,33 @@
+# fly.toml app configuration file generated for caltrack-body-transformation on 2026-12-01T11:25:57+07:00
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'caltrack-body-transformation'
+primary_region = 'sin'
+
+[build]
+[env]
+  DB_PATH = '/data/caltrack.db'
+
+[[mounts]]
+  source = 'caltrack_data'
+  destination = '/data'
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '15s'
+    method = 'GET'
+    path = '/login'
+
+[[vm]]
+  memory = '256mb'
+  cpus = 1
