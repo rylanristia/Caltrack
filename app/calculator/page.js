@@ -2,29 +2,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, toast, today, r, r1, MEALS, parseServing } from '@/lib/client';
 import NeedsCalc from '@/components/NeedsCalc';
+import { ACTIVITIES, burnKcal } from '@/lib/exercise';
 
 // MET values (Compendium of Physical Activities, rounded)
-const ACTIVITIES = [
-  ['Jalan santai (4 km/j)', 3.5, 'cardio'],
-  ['Jalan cepat (6 km/j)', 5, 'cardio'],
-  ['Jogging (8 km/j)', 8, 'cardio'],
-  ['Lari (10 km/j)', 9.8, 'cardio'],
-  ['Lari (12 km/j)', 11.5, 'cardio'],
-  ['Bersepeda santai (<16 km/j)', 4, 'cardio'],
-  ['Bersepeda sedang (19–22 km/j)', 8, 'cardio'],
-  ['Renang santai', 6, 'cardio'],
-  ['Lompat tali', 11, 'cardio'],
-  ['HIIT / circuit training', 8, 'cardio'],
-  ['Senam aerobik', 6.5, 'cardio'],
-  ['Angkat beban (ringan–sedang)', 3.5, 'strength'],
-  ['Angkat beban (berat / intens)', 6, 'strength'],
-  ['Calisthenics (push up, pull up)', 3.8, 'strength'],
-  ['Futsal / sepak bola', 7, 'cardio'],
-  ['Badminton', 5.5, 'cardio'],
-  ['Basket', 6.5, 'cardio'],
-  ['Yoga', 2.5, 'mobility'],
-  ['Stretching', 2.3, 'mobility'],
-];
 
 const n = v => (v === '' || isNaN(+v) ? 0 : +v);
 
@@ -172,18 +152,18 @@ function FoodCalc({ foods, onSaved }) {
 
 // ---------- Calories-burned calculator ----------
 function BurnCalc({ weight: initialWeight }) {
-  const [idx, setIdx] = useState(2);
+  const [idx, setIdx] = useState(Math.max(0, ACTIVITIES.findIndex(a => a[0] === 'jog')));
   const [minutes, setMinutes] = useState('30');
   const [weight, setWeight] = useState(String(initialWeight));
   useEffect(() => setWeight(String(initialWeight)), [initialWeight]);
 
-  const [name, met, category] = ACTIVITIES[idx];
-  const kcal = (met * 3.5 * n(weight) / 200) * n(minutes);
+  const [key, name, met, category] = ACTIVITIES[idx];
+  const kcal = burnKcal(met, n(weight), n(minutes));
   const perMin = (met * 3.5 * n(weight)) / 200;
 
   // Compare with the other activities for the same time & weight
   const ranking = useMemo(
-    () => ACTIVITIES.map(([a, m]) => [a, (m * 3.5 * n(weight) / 200) * n(minutes)]).sort((a, b) => b[1] - a[1]),
+    () => ACTIVITIES.map(([, a, m]) => [a, burnKcal(m, n(weight), n(minutes))]).sort((a, b) => b[1] - a[1]),
     [weight, minutes],
   );
   const maxRank = ranking[0]?.[1] || 1;
@@ -191,7 +171,7 @@ function BurnCalc({ weight: initialWeight }) {
   async function logIt() {
     await api('/workout-logs', {
       method: 'POST',
-      body: { date: today(), name, duration_min: n(minutes), calories_burned: Math.round(kcal) },
+      body: { date: today(), name, activity: key, duration_min: n(minutes), calories_burned: Math.round(kcal) },
     });
     toast('Dicatat ke latihan hari ini');
   }
@@ -202,7 +182,7 @@ function BurnCalc({ weight: initialWeight }) {
       <div className="form">
         <label>Aktivitas
           <select value={idx} onChange={e => setIdx(+e.target.value)}>
-            {ACTIVITIES.map(([a, m], i) => <option key={a} value={i}>{a} · MET {m}</option>)}
+            {ACTIVITIES.map(([k, a, m], i) => <option key={k} value={i}>{a} · MET {m}</option>)}
           </select>
         </label>
         <div className="row">

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, toast, today, parse, fmtDate, formData, r, r1, planDetail, estimateBurn, DAYS, DAY_ORDER, CAT } from '@/lib/client';
+import { api, toast, today, parse, fmtDate, formData, r, r1, planDetail, DAYS, DAY_ORDER, CAT } from '@/lib/client';
+import { ACTIVITIES, ACTIVITY, SET_MINUTES, guessActivity, estimateWorkout } from '@/lib/exercise';
 import { DateNav, Del, Modal, ModalActions } from '@/components/ui';
 
 export default function Exercise() {
@@ -10,8 +11,8 @@ export default function Exercise() {
   const [planModal, setPlanModal] = useState(null); // null | { day }
 
   const load = useCallback(async () => {
-    const [plan, logs] = await Promise.all([api('/plan'), api('/workout-logs?date=' + date)]);
-    setData({ plan, logs });
+    const [plan, logs, prof] = await Promise.all([api('/plan'), api('/workout-logs?date=' + date), api('/profile')]);
+    setData({ plan, logs, weight: prof.targets?.weight ?? prof.profile.start_weight ?? 0 });
   }, [date]);
 
   useEffect(() => { load(); }, [load]);
@@ -23,7 +24,7 @@ export default function Exercise() {
   };
 
   if (!data) return <p className="muted">Memuat…</p>;
-  const { plan, logs } = data;
+  const { plan, logs, weight } = data;
   const dow = parse(date).getDay();
   const items = plan.filter(i => i.day === dow);
   const doneIds = new Set(logs.map(l => l.plan_item_id));
@@ -75,10 +76,11 @@ export default function Exercise() {
                   if (l.sets) parts.push(`${l.sets}×${l.reps || '-'}`);
                   if (l.weight_kg) parts.push(`${r1(l.weight_kg)} kg`);
                   if (l.duration_min) parts.push(`${r(l.duration_min)} mnt`);
+                  if (l.met) parts.push(`MET ${l.met}`);
                   return (
                     <li key={l.id}>
                       <div className="grow"><div className="title">{l.name}</div><div className="meta">{parts.join(' · ') || '—'}</div></div>
-                      <span className="num">{r(l.calories_burned)} kkal</span>
+                      <span className="num" title={l.burn_auto ? 'Dihitung otomatis (MET)' : 'Diisi manual'}>{l.burn_auto ? '≈ ' : ''}{r(l.calories_burned)} kkal</span>
                       <Del onClick={() => del('/workout-logs/' + l.id)} />
                     </li>
                   );
@@ -119,7 +121,7 @@ export default function Exercise() {
 
       <Modal open={!!logModal} onClose={() => setLogModal(null)} title="Catat latihan" subtitle={fmtDate(date)}>
         {logModal && (
-          <WorkoutForm item={logModal.item} date={date} onCancel={() => setLogModal(null)}
+          <WorkoutForm item={logModal.item} date={date} weight={weight} onCancel={() => setLogModal(null)}
             onSaved={() => { setLogModal(null); load(); }} />
         )}
       </Modal>
@@ -134,34 +136,72 @@ export default function Exercise() {
   );
 }
 
-function WorkoutForm({ item, date, onCancel, onSaved }) {
+function WorkoutForm({ item, date, weight, onCancel, onSaved }) {
   const ref = useRef(null);
+  const [f, setF] = useState({
+    name: item?.name ?? '', activity: '', sets: item?.sets ?? '', reps: item?.reps ?? '',
+    weight_kg: '', duration_min: item?.duration_min ?? '', calories_burned: '',
+  });
+  const set = k => e => setF(v => ({ ...v, [k]: e.target.value }));
+  const guess = guessActivity(f.name, item?.category);
+  const est = estimateWorkout({ ...f, category: item?.category, activity: f.activity || guess }, weight);
+  const manual = f.calories_burned !== '';
+
   useEffect(() => {
-    const f = ref.current;
-    (item ? (item.category === 'strength' ? f.weight_kg : f.duration_min) : f.name).focus();
+    const el = ref.current;
+    (item ? (item.category === 'strength' ? el.weight_kg : el.duration_min) : el.name).focus();
   }, [item]);
 
   async function submit(e) {
     e.preventDefault();
-    await api('/workout-logs', { method: 'POST', body: { ...formData(e.currentTarget), date } });
-    toast('Latihan dicatat');
+    const res = await api('/workout-logs', {
+      method: 'POST',
+      body: { ...f, activity: f.activity || guess, plan_item_id: item?.id ?? '', date, category: item?.category },
+    });
+    toast(`Latihan dicatat · ${r(res.calories_burned)} kkal${res.auto ? ' (otomatis)' : ''}`);
     onSaved();
   }
 
   return (
     <form ref={ref} className="form" onSubmit={submit}>
-      <input type="hidden" name="plan_item_id" defaultValue={item?.id ?? ''} />
-      <label>Nama latihan<input name="name" required defaultValue={item?.name} /></label>
+      <label>Nama latihan<input name="name" required value={f.name} onChange={set('name')} placeholder="mis. Jogging, Bench Press, Futsal" /></label>
+      <label>Jenis aktivitas
+        <select name="activity" value={f.activity} onChange={set('activity')}>
+          <option value="">Otomatis: {ACTIVITY[guess].label} (MET {ACTIVITY[guess].met})</option>
+          {Object.entries(CAT).map(([c, label]) => (
+            <optgroup key={c} label={label}>
+              {ACTIVITIES.filter(a => a[3] === c).map(([k, l, m]) => <option key={k} value={k}>{l} · MET {m}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       <div className="row">
-        <label>Set<input name="sets" type="number" min="0" defaultValue={item?.sets ?? ''} /></label>
-        <label>Repetisi<input name="reps" defaultValue={item?.reps ?? ''} /></label>
-        <label>Beban (kg)<input name="weight_kg" type="number" step="any" min="0" /></label>
+        <label>Set<input name="sets" type="number" min="0" max="100" value={f.sets} onChange={set('sets')} /></label>
+        <label>Repetisi<input name="reps" value={f.reps} onChange={set('reps')} /></label>
+        <label>Beban (kg)<input name="weight_kg" type="number" step="any" min="0" value={f.weight_kg} onChange={set('weight_kg')} /></label>
       </div>
       <div className="row">
-        <label>Durasi (menit)<input name="duration_min" type="number" step="any" min="0" defaultValue={item?.duration_min ?? ''} /></label>
-        <label>Kalori terbakar<input name="calories_burned" type="number" step="any" min="0" defaultValue={item ? estimateBurn(item) : 0} /></label>
+        <label>Durasi (menit)<input name="duration_min" type="number" step="any" min="0" max="1440" value={f.duration_min} onChange={set('duration_min')} /></label>
+        <label>Kalori terbakar
+          <input name="calories_burned" type="number" step="any" min="0" max="5000" value={f.calories_burned} onChange={set('calories_burned')}
+            placeholder={est.minutes ? `${est.kcal} (otomatis)` : 'otomatis'} />
+        </label>
       </div>
-      {item && <p className="hint muted small">Kalori terbakar diisi perkiraan; sesuaikan bila punya angka dari jam tangan/alat.</p>}
+
+      <div className={`burn-est ${manual ? 'off' : ''}`}>
+        {est.minutes ? (
+          <>
+            <div className="burn-big"><b>≈ {r(est.kcal)}</b> kkal{manual && <span className="muted small"> · diganti angka manual</span>}</div>
+            <div className="muted small">
+              MET {est.met} × {r1(weight)} kg × {r1(est.minutes)} mnt
+              {est.fromSets && ` (${f.sets} set × ${SET_MINUTES} mnt termasuk istirahat)`}
+            </div>
+          </>
+        ) : (
+          <div className="muted small">Isi <b>durasi</b>{ACTIVITY[est.key].category === 'strength' ? ' atau jumlah set' : ''} supaya kalori terbakar bisa dihitung otomatis.</div>
+        )}
+      </div>
+      <p className="hint muted small">Kosongkan “Kalori terbakar” untuk dihitung otomatis dari berat badan terakhir kamu. Isi manual kalau punya angka dari smartwatch.</p>
       <ModalActions onCancel={onCancel} submitLabel="Simpan" />
     </form>
   );

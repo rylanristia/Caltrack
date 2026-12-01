@@ -520,3 +520,9 @@ html:has(dialog.modal[open]) { overflow: hidden; }
 .water-btn:hover { border-color: var(--water); }
 .water-list { margin-top: 12px; }
 .water-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--water); flex: none; }
+
+/* Workout form: live calories-burned estimate */
+.burn-est { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, rgba(127,127,127,.08)); }
+.burn-est .burn-big { font-size: 1.05rem; }
+.burn-est .burn-big b { font-size: 1.35rem; }
+.burn-est.off .burn-big b { text-decoration: line-through; opacity: .55; }
