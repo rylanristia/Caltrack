@@ -18,6 +18,9 @@ export const GET = withUser((req, ctx, user) => {
   const burned = Object.fromEntries(all(
     'SELECT date, SUM(calories_burned) burned, COUNT(*) n FROM workout_logs WHERE user_id = ? AND date BETWEEN ? AND ? GROUP BY date',
     user.id, days[0], end).map(r => [r.date, r]));
+  const water = Object.fromEntries(all(
+    'SELECT date, SUM(ml) ml FROM water_logs WHERE user_id = ? AND date BETWEEN ? AND ? GROUP BY date',
+    user.id, days[0], end).map(r => [r.date, r.ml]));
   const week = days.map(date => ({
     date,
     calories: Math.round(intake[date]?.cal ?? 0),
@@ -26,6 +29,7 @@ export const GET = withUser((req, ctx, user) => {
     fat: Math.round(intake[date]?.f ?? 0),
     burned: Math.round(burned[date]?.burned ?? 0),
     workouts: burned[date]?.n ?? 0,
+    water: Math.round(water[date] ?? 0),
   }));
   return ok({ week, ...profileWithTargets(user.id), workoutDaysLast7: week.filter(w => w.workouts > 0).length });
 });

@@ -82,6 +82,11 @@ export default function Profile() {
             <span className="k">TDEE (total harian)</span><span className="v">{r(t.tdee)} kkal</span>
             <span className="k">BMI <span className="small">(standar Asia-Pasifik)</span></span>
             <span className={`v ${bmiCategory(t.bmi).cls}`}>{r1(t.bmi)} · {bmiCategory(t.bmi).label}</span>
+            <span className="k">
+              Target air minum
+              {t.waterCustom && <><br /><span className="small">Kustom</span></>}
+            </span>
+            <span className="v">{(t.water / 1000).toLocaleString('id-ID', { maximumFractionDigits: 2 })} L</span>
             <span className="k">Berat badan sehat</span>
             <span className="v">{healthyRange(profile.height_cm).map(r1).join(' – ')} kg</span>
           </div>
@@ -143,6 +148,10 @@ function ProfileForm({ profile, setup = false, onCancel, onSaved }) {
           <option value="" disabled>Pilih…</option>
           {Object.entries(GOALS).map(([k, [l, d]]) => <option key={k} value={k}>{l} ({d})</option>)}
         </select>
+      </label>
+      <label>Target air minum (ml/hari) <span className="muted small">(opsional)</span>
+        <input name="water_target_ml" type="number" min="500" max="8000" step="50" defaultValue={profile.water_target_ml ?? ''}
+          placeholder="kosongkan = otomatis (35 ml × berat)" />
       </label>
       {setup
         ? <button className="btn primary setup-submit">Simpan & mulai</button>

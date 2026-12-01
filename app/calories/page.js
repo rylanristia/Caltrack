@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { api, toast, today, fmtDate, formData, r, r1, MEALS } from '@/lib/client';
 import { DateNav, Macros, Del, Modal, ModalActions } from '@/components/ui';
 import FoodPresets from '@/components/FoodPresets';
+import WaterCard from '@/components/WaterCard';
 
 const defaultMeal = () => {
   const h = new Date().getHours();
@@ -94,6 +95,8 @@ export default function Calories() {
         </div>
 
         <div className="stack">
+          <WaterCard date={date} targets={t} onTargetChange={load} />
+
           <div className="card quick-slot">
             <span className="muted small">Tombol <b>+</b> di bawah mencatat ke</span>
             <select value={slot} onChange={e => setSlot(e.target.value)} aria-label="Waktu makan untuk tambah cepat">

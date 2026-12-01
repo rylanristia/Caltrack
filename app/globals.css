@@ -12,6 +12,8 @@
   --protein: #3b6fd8;
   --carbs: #d69e2e;
   --fat: #c2557a;
+  --water: #2b8fd6;
+  --water-soft: #e2f0fb;
   --radius: 12px;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +31,8 @@
     --protein: #7aa2f0;
     --carbs: #e8bd5a;
     --fat: #e283a5;
+    --water: #5bb3ee;
+    --water-soft: #16293a;
   }
 }
 
@@ -497,3 +501,22 @@ html:has(dialog.modal[open]) { overflow: hidden; }
 .setup-submit { width: 100%; justify-content: center; margin-top: 4px; }
 .btn.danger { background: var(--warn); border-color: var(--warn); color: #fff; }
 .btn.danger:disabled, .btn.primary:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Water tracker */
+.stats.five { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 1100px) { .stats.five { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px) { .stats.five { grid-template-columns: repeat(2, 1fr); } }
+.stat-link { display: inline-block; margin-top: 8px; }
+.water-bar span { background: var(--water); }
+.water-total { display: flex; align-items: baseline; gap: 8px; }
+.water-big { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--water); }
+.water-pct { margin-left: auto; font-weight: 600; color: var(--water); }
+.water-card .bar { margin-top: 8px; }
+.water-left { margin: 6px 0 12px; }
+.water-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.water-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; background: var(--water-soft); border-color: transparent; }
+.water-btn b { color: var(--water); font-size: 14px; }
+.water-btn span { font-size: 11px; color: var(--muted); }
+.water-btn:hover { border-color: var(--water); }
+.water-list { margin-top: 12px; }
+.water-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--water); flex: none; }

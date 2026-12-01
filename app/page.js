@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api, today, parse, fmtDate, pct, r, r1, signed, planDetail, goalClass, DAYS, CAT } from '@/lib/client';
 import { Stat, Macros, BarChart, LineChart } from '@/components/ui';
+import { fmtL } from '@/components/WaterCard';
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
@@ -34,7 +35,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="stats">
+      <div className="stats five">
         <Stat label="Kalori masuk" value={r(day.calories)} unit={`/ ${r(t.calories)}`}>
           <div className={`bar ${day.calories > t.calories ? 'over' : ''}`} style={{ marginTop: 8 }}>
             <span style={{ width: `${pct(day.calories, t.calories)}%` }} />
@@ -42,6 +43,12 @@ export default function Dashboard() {
         </Stat>
         <Stat label="Sisa kalori" value={r(remaining)} unit="kkal" valueClass={remaining < 0 ? 'neg' : ''} foot="Target − masuk + terbakar" />
         <Stat label="Terbakar (latihan)" value={r(day.burned)} unit="kkal" foot={`${sum.workoutDaysLast7} hari latihan dalam 7 hari`} />
+        <Stat label="Air minum" value={fmtL(day.water)} unit={`/ ${fmtL(t.water)}`}>
+          <div className="bar water-bar" style={{ marginTop: 8 }}>
+            <span style={{ width: `${pct(day.water, t.water)}%` }} />
+          </div>
+          <Link href="/calories" className="link small stat-link">+ Catat air</Link>
+        </Stat>
         <Stat label="Berat saat ini" value={r1(current)} unit="kg" foot={`${signed(change)} kg dari awal`} footClass={goalClass(change, p)} />
       </div>
 

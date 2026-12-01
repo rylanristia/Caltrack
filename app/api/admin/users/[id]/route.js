@@ -3,7 +3,7 @@ import { withAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-// Permanently delete a non-admin account and all of its data.
+// Permanently delete a non-admin account and all of its data (incl. water logs).
 // Master presets are shared, so the foods they added or edited stay.
 export const DELETE = withAdmin(async (req, { params }) => {
   const id = +(await params).id;
@@ -15,7 +15,7 @@ export const DELETE = withAdmin(async (req, { params }) => {
   // older databases were migrated.
   tx(() => {
     run('DELETE FROM meal_items WHERE meal_id IN (SELECT id FROM meals WHERE user_id = ?)', id);
-    for (const t of ['meals', 'food_logs', 'workout_logs', 'plan_items', 'weights', 'profile', 'sessions']) {
+    for (const t of ['meals', 'food_logs', 'water_logs', 'workout_logs', 'plan_items', 'weights', 'profile', 'sessions']) {
       run(`DELETE FROM ${t} WHERE user_id = ?`, id);
     }
     run('DELETE FROM users WHERE id = ?', id);
