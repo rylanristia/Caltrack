@@ -1,0 +1,20 @@
+# Render Blueprint: New → Blueprint → pick this repo.
+# SQLite needs a persistent disk, which Render only offers on paid instances
+# (not the Free plan): without it the database is wiped on every deploy/restart.
+services:
+  - type: web
+    name: caltrack
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build   # the build never opens the database
+    startCommand: npm start                  # next start listens on Render's $PORT
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION                    # node:sqlite needs Node >= 22.13
+        value: "24"
+      - key: DB_PATH                         # database file lives on the disk below
+        value: /var/data/caltrack.db
+    disk:
+      name: caltrack-data
+      mountPath: /var/data
+      sizeGB: 1
